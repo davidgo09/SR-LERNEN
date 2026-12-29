@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FLVW Schiri-Trainer · Kreis Recklinghausen (2026/27)</title>
+<style>
+  :root {
+    --bg: #0d1015;
+    --surface: #151a22;
+    --surface-2: #1c2330;
+    --border: #2a3446;
+    --text: #eef2f8;
+    --muted: #98a4b8;
+    --accent: #e11d2e;       /* FLVW Rot */
+    --accent-hover: #f43242;
+    --accent-soft: rgba(225, 29, 46, 0.14);
+    --ok: #22c55e;
+    --ok-soft: rgba(34, 197, 94, 0.14);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.15);
+    --bad: #ef4444;
+    --bad-soft: rgba(239, 68, 68, 0.14);
+    --blue: #3b82f6;
+    --blue-soft: rgba(59, 130, 246, 0.15);
+    --radius: 12px;
+    --shadow: 0 8px 28px rgba(0,0,0,0.35);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .app { max-width: 1120px; margin: 0 auto; padding: 16px 16px 64px; }
+
+  /* Header */
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 18px; margin-bottom: 18px;
+    background: linear-gradient(135deg, #161b24 0%, #1d1418 100%);
+    border: 1px solid var(--border); border-left: 5px solid var(--accent);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 42px; height: 42px; border-radius: 10px;
+    background: var(--accent); color: #fff; font-weight: 900; font-size: 16px;
+    display: grid; place-items: center; letter-spacing: .5px;
+    box-shadow: 0 4px 14px rgba(225,29,46,.4);
+  }
+  .brand h1 { margin: 0; font-size: 18px; line-height: 1.2; }
+  .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+
+  nav { display: flex; flex-wrap: wrap; gap: 8px; }
+  .nav-btn {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    padding: 8px 13px; border-radius: 9px; cursor: pointer; font-weight: 600; font-size: 13px;
+    transition: .15s ease;
+  }
+  .nav-btn:hover { border-color: var(--accent); }
+  .nav-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .queue-pill {
+    display: inline-block; margin-left: 6px; padding: 1px 6px; font-size: 11px;
+    border-radius: 999px; background: rgba(255,255,255,.18);
+  }
+
+  /* Views & Cards */
+  .view { display: none; }
+  .view.active { display: block; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 780px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+
+  /* Home Hero Cards */
+  .mode-card {
+    background: linear-gradient(160deg, var(--surface) 0%, var(--surface-2) 100%);
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 22px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+    transition: .18s ease;
+  }
+  .mode-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .mode-tag {
+    display: inline-block; width: fit-content; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .7px;
+    padding: 3px 9px; border-radius: 999px;
+    background: var(--accent-soft); color: #ff6b78; border: 1px solid rgba(225,29,46,.35);
+  }
+  .mode-card h2 { margin: 4px 0 6px; font-size: 22px; }
+  .mode-card p { margin: 0; color: var(--muted); font-size: 14px; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    padding: 10px 15px; border-radius: 9px; cursor: pointer; font-weight: 700; font-size: 13px;
+    transition: .15s ease;
+  }
+  .btn:hover { border-color: var(--muted); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn-ok { background: var(--ok); border-color: var(--ok); color: #052e16; }
+  .btn-warn { background: var(--warn-soft); border-color: var(--warn); color: #fcd34d; }
+  .btn-ghost { background: transparent; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* Training / Exam UI */
+  .meta-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+  }
+  .badge.halle { background: var(--blue-soft); color: #93c5fd; border-color: rgba(59,130,246,.35); }
+  .badge.feld { background: var(--ok-soft); color: #86efac; border-color: rgba(34,197,94,.35); }
+  .badge.regel { background: var(--warn-soft); color: #fcd34d; border-color: rgba(245,158,11,.45); }
+  .badge.twist { background: var(--accent-soft); color: #fda4af; border-color: rgba(225,29,46,.45); }
+
+  .q-text { font-size: 17px; font-weight: 600; margin: 10px 0 18px; line-height: 1.55; }
+  .chip-group-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 14px 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    padding: 8px 12px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 600;
+    transition: .12s ease; user-select: none;
+  }
+  .chip:hover { border-color: var(--accent); }
+  .chip.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip.correct { background: var(--ok-soft); border-color: var(--ok); color: #86efac; }
+  .chip.wrong { background: var(--bad-soft); border-color: var(--bad); color: #fca5a5; }
+  .chip:disabled { cursor: default; opacity: .85; }
+
+  .progress-wrap { height: 7px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
+  .progress-bar { height: 100%; background: var(--accent); transition: width .25s ease; }
+
+  .feedback {
+    margin-top: 16px; padding: 15px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+  .feedback.ok { border-color: var(--ok); background: var(--ok-soft); }
+  .feedback.partial { border-color: var(--warn); background: var(--warn-soft); }
+  .feedback.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .feedback h3 { margin: 0 0 8px; font-size: 16px; }
+  .feedback p { margin: 6px 0; font-size: 14px; }
+  .ref-line { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+  /* Stats & Tables */
+  .kpi {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+  }
+  .kpi .val { font-size: 26px; font-weight: 800; line-height: 1.1; }
+  .kpi .lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+
+  /* Form / Editor */
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+  .field label { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .field input, .field select, .field textarea {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 11px; font-size: 14px;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--accent); }
+  .toast {
+    position: fixed; bottom: 18px; right: 18px; z-index: 999;
+    background: #1f2937; border: 1px solid var(--accent); color: #fff;
+    padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    box-shadow: var(--shadow); display: none;
+  }
+  .toast.show { display: block; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .review-item {
+    border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 10px;
+    background: var(--surface-2);
+  }
+  .review-item.bad { border-left: 4px solid var(--bad); }
+  .review-item.ok { border-left: 4px solid var(--ok); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo">FLVW</div>
+      <div>
+        <h1>FLVW Schiri-Trainer · Kreis Recklinghausen</h1>
+        <p>Saison 2026/27 · IFAB/DFB- &amp; FLVW-Hallenbestimmungen</p>
+      </div>
+    </div>
+    <nav>
+      <button class="nav-btn active" data-view="home">Start</button>
+      <button class="nav-btn" data-view="queue">Fehler-Queue <span class="queue-pill" id="nav-queue-count">0</span></button>
+      <button class="nav-btn" data-view="stats">Statistik</button>
+      <button class="nav-btn" data-view="editor">+ Frage erstellen</button>
+    </nav>
+  </header>
+
+  <!-- HOME: Halle (links) / Feld (rechts) -->
+  <section id="view-home" class="view active">
+    <div class="grid-2">
+      <div class="mode-card">
+        <div>
+          <span class="mode-tag">Halle · FLVW 2026/27</span>
+          <h2>Hallenfußball-Training</h2>
+          <p>4-Sekunden-Regel, Einkick, Decke, Bande, Torabwurf, 2-Min.-Zeitstrafe (erlöscht bei Gegentor), SR-Ball auf Strafraumlinie u. v. m.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="startTraining('halle')">Halle üben</button>
+          <button class="btn" onclick="startQueue('halle')">Halle Fehler-Queue (<span id="q-halle">0</span>)</button>
+        </div>
+      </div>
+
+      <div class="mode-card">
+        <div>
+          <span class="mode-tag">Feld · IFAB/DFB 2026/27</span>
+          <h2>Feldfußball-Training</h2>
+          <p>8-Sek.-TW-Regel (Eckstoß), SR-Ball am Ballort, Doppelberührung bei Strafstoß, DOGSO + Vorteil, Handspiel, Abseits, Twists.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="startTraining('feld')">Feld üben</button>
+          <button class="btn btn-warn" onclick="startExam30()">30er Blind-Prüfung (Feld)</button>
+          <button class="btn" onclick="startQueue('feld')">Feld Fehler-Queue (<span id="q-feld">0</span>)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+        <div>
+          <strong>Gemischtes Training &amp; Datenstand</strong>
+          <div class="small muted" id="pool-summary">Lade Fragenpool...</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" onclick="startTraining('alle')">Alles gemischt üben</button>
+          <button class="btn" onclick="exportJSON()">JSON exportieren</button>
+          <label class="btn" style="cursor:pointer;">
+            JSON importieren
+            <input type="file" id="import-file" accept=".json" style="display:none;" onchange="importJSON(event)" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRAINING VIEW -->
+  <section id="view-training" class="view">
+    <div class="card">
+      <div class="meta-bar">
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;" id="tr-badges"></div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="small muted" id="tr-progress-text">1 / 1</span>
+          <button class="btn btn-ghost small" onclick="showView('home')">Beenden</button>
+        </div>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" id="tr-progress-bar" style="width:0%;"></div></div>
+
+      <div class="q-text" id="tr-question"></div>
+
+      <div class="chip-group-title">1. Spielstrafe / Spielfortsetzung</div>
+      <div class="chips" id="tr-play-chips"></div>
+
+      <div class="chip-group-title">2. Persönliche Strafe</div>
+      <div class="chips" id="tr-card-chips"></div>
+
+      <div class="btn-row" style="margin-top:18px;">
+        <button class="btn btn-primary" id="tr-submit-btn" onclick="submitTrainingAnswer()">Antwort prüfen</button>
+        <button class="btn" id="tr-next-btn" style="display:none;" onclick="nextTrainingQuestion()">Nächste Frage →</button>
+      </div>
+
+      <div id="tr-feedback"></div>
+    </div>
+  </section>
+
+  <!-- 30er BLIND-PRÜFUNG -->
+  <section id="view-exam" class="view">
+    <div class="card" id="exam-active-card">
+      <div class="meta-bar">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <span class="badge feld">30er Blind-Prüfung · Feld</span>
+          <span class="badge" id="ex-num">Frage 1 / 30</span>
+        </div>
+        <button class="btn btn-ghost small" onclick="cancelExam()">Abbrechen</button>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" id="ex-progress-bar" style="width:0%;"></div></div>
+      <div class="small muted">Blind-Modus: Kein Feedback während der Prüfung. Auswertung erst am Ende.</div>
+      <div class="q-text" id="ex-question"></div>
+
+      <div class="chip-group-title">1. Spielstrafe / Spielfortsetzung</div>
+      <div class="chips" id="ex-play-chips"></div>
+
+      <div class="chip-group-title">2. Persönliche Strafe</div>
+      <div class="chips" id="ex-card-chips"></div>
+
+      <div class="btn-row" style="margin-top:18px;">
+        <button class="btn" id="ex-prev-btn" onclick="examNav(-1)">← Zurück</button>
+        <button class="btn btn-primary" id="ex-next-btn" onclick="examNav(1)">Weiter →</button>
+        <button class="btn btn-ok" id="ex-finish-btn" style="display:none;" onclick="finishExam()">Prüfung abgeben &amp; auswerten</button>
+      </div>
+    </div>
+
+    <div id="exam-result-area" style="display:none;"></div>
+  </section>
+
+  <!-- FIFO FEHLER-QUEUE -->
+  <section id="view-queue" class="view">
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+        <div>
+          <h2 style="margin:0;">FIFO-Fehler-Queue</h2>
+          <p class="small muted" style="margin:4px 0 0;">Falsch beantwortete Fragen werden der Reihe nach (First-In, First-Out) wiederholt und erst bei korrekter Antwort entfernt.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="startQueue('alle')">Queue starten</button>
+          <button class="btn" onclick="clearQueue()">Queue leeren</button>
+        </div>
+      </div>
+      <div id="queue-list" style="margin-top:14px;"></div>
+    </div>
+  </section>
+
+  <!-- STATISTIK -->
+  <section id="view-stats" class="view">
+    <div class="grid-3" id="stats-kpis"></div>
+    <div class="grid-2" style="margin-top:14px;">
+      <div class="card">
+        <h3 style="margin-top:0;">Halle vs. Feld &amp; Twist-Quote</h3>
+        <div id="stats-mode-table"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">Häufigste Verwechslungen</h3>
+        <div id="stats-confusions"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0;">Aufschlüsselung nach Thema / Regelbereich</h3>
+      <div id="stats-topic-table"></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;">Verlauf</h3>
+        <button class="btn small" onclick="resetStats()">Statistik zurücksetzen</button>
+      </div>
+      <div id="stats-history"></div>
+    </div>
+  </section>
+
+  <!-- EDITOR -->
+  <section id="view-editor" class="view">
+    <div class="card">
+      <h2 style="margin-top:0;">+ Eigene Frage erstellen</h2>
+      <div class="grid-2">
+        <div class="field">
+          <label>Modus *</label>
+          <select id="ed-mode">
+            <option value="feld">Feld</option>
+            <option value="halle">Halle</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Thema / Regelbereich *</label>
+          <input id="ed-topic" type="text" placeholder="z. B. Abseits, Handspiel, 4-Sek.-Regel" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Fragetext / Szenario *</label>
+        <textarea id="ed-text" rows="3" placeholder="Beschreibe die Spielsituation..."></textarea>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Spielstrafe / Spielfortsetzung *</label>
+          <select id="ed-play"></select>
+        </div>
+        <div class="field">
+          <label>Persönliche Strafe *</label>
+          <select id="ed-card"></select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Regelbegründung *</label>
+        <textarea id="ed-info" rows="2" placeholder="Kurze, regelkonforme Begründung (2026/27)..."></textarea>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Quelle / Regelbezug</label>
+          <input id="ed-ref" type="text" placeholder="z. B. Regel 12 · IFAB 2026/27" />
+        </div>
+        <div class="field" style="justify-content:center;">
+          <label style="display:flex;gap:14px;align-items:center;cursor:pointer;margin-top:14px;">
+            <span><input type="checkbox" id="ed-regelcheck" /> Regel-Check</span>
+            <span><input type="checkbox" id="ed-twist" /> Twist (Fangfrage)</span>
+          </label>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="saveCustomQuestion()">Frage speichern</button>
+        <button class="btn" onclick="resetEditor()">Felder leeren</button>
+      </div>
+      <div id="ed-error" class="small" style="color:#fca5a5;margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">Eigene gespeicherte Fragen</h3>
+      <div id="ed-custom-list"></div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = "flvw_schiri_trainer_2026_27_v1";
+
+const PLAY_OPTIONS = [
+  "Direkter Freistoß",
+  "Indirekter Freistoß",
+  "Strafstoß",
+  "Eckstoß",
+  "Abstoß / Torabwurf",
+  "Einkick",
+  "Einwurf",
+  "SR-Ball",
+  "Wiederholung",
+  "Tor / Anstoß",
+  "Weiterspielen"
+];
+
+const CARD_OPTIONS = [
+  "Keine",
+  "VW / Gelb",
+  "Zeitstrafe (2 Min.)",
+  "Gelb/Rot",
+  "Rot",
+  "Innenraumverweis"
+];
+
+const BASE_QUESTIONS = [
+  /* ===== FELD (35 Fragen, Stand 2026/27) ===== */
+  {
+    id: "f1", mode: "feld", topic: "Torhüter-Zeitregel",
+    text: "In der 2. Halbzeit hält der Torhüter den Ball ohne Bedrängnis zum zweiten Mal länger als 8 Sekunden kontrolliert in den Händen. Der SR pfeift. Welche Entscheidung trifft er?",
+    play: "Eckstoß", card: "Keine",
+    info: "2026/27 gilt die 8-Sekunden-Regel mit Eckstoß als Spielstrafe. Beim 1. Mal keine Karte, beim 2. Mal eindringliche Ermahnung, erst beim 3. Mal Gelb.",
+    ref: "Regel 12 · IFAB/DFB 2026/27", regelCheck: true, twist: false
+  },
+  {
+    id: "f2", mode: "feld", topic: "Torhüter-Zeitregel",
+    text: "Der Torwart hält den Ball länger als 8 Sekunden in den Händen. Der SR hatte vergessen, die letzten 5 Sekunden mit dem Arm anzuzeigen, erhält aber den Hinweis seines neutralen SRA. Wie entscheidet der SR?",
+    play: "Eckstoß", card: "Keine",
+    info: "Das Herunterzählen mit erhobenem Arm ist ein Service für die Spieler, aber keine zwingende Voraussetzung. Der Eckstoß ist trotzdem zu verhängen.",
+    ref: "Regel 12 · IFAB 2026/27", regelCheck: true, twist: true
+  },
+  {
+    id: "f3", mode: "feld", topic: "SR-Ball",
+    text: "Der Torhüter wirft den Ball aus dem Strafraum zu einem Mitspieler an der Seitenlinie. Bevor der Ball ankommt, erkennt der SR zwei verletzte Spieler im Strafraum und unterbricht. Wie und wo geht es weiter?",
+    play: "SR-Ball", card: "Keine",
+    info: "Aktuelle Regel 2026/27: SR-Ball dort, wo sich der Ball zum Zeitpunkt der Unterbrechung befand (nicht mehr zwingend letzter Kontakt).",
+    ref: "Regel 8 · IFAB 2026/27", regelCheck: true, twist: false
+  },
+  {
+    id: "f4", mode: "feld", topic: "SR-Ball",
+    text: "Ein Spieler schießt den Ball im laufenden Spiel gegen den Schiedsrichter. Von diesem prallt der Ball direkt ins Seitenaus. Entscheidung?",
+    play: "Einwurf", card: "Keine",
+    info: "Keine der drei SR-Ball-Kriterien (aussichtsreicher Angriff, direkter Torerfolg, Ballbesitzwechsel auf dem Feld) ist erfüllt. Der Ball ist einfach im Aus.",
+    ref: "Regel 9 · IFAB 2026/27", regelCheck: false, twist: true
+  },
+  {
+    id: "f5", mode: "feld", topic: "SR-Ball",
+    text: "Der Schiedsrichter steht dem ballführenden Spieler im Weg. Es kommt zum Zusammenprall, ohne dass der SR den Ball berührt; der Spieler verliert den Ball an den Gegner.",
+    play: "Weiterspielen", card: "Keine",
+    info: "Berührt der SR den Ball nicht, ist er weiterhin 'Luft'. Kein SR-Ball, das Spiel läuft weiter.",
+    ref: "Regel 9 · IFAB 2026/27", regelCheck: false, twist: true
+  },
+  {
+    id: "f6", mode: "feld", topic: "Strafstoß",
+    text: "Bei einem Strafstoß berührt der Schütze den Ball unabsichtlich mit beiden Füßen (Doppelberührung) und der Ball geht ins Tor. Entscheidung?",
+    play: "Wiederholung", card: "Keine",
+    info: "Regeländerung 2025/26 & 2026/27: Bei unabsichtlicher Doppelberührung mit Torerfolg gibt es Wiederholung statt indirektem Freistoß.",
+    ref: "Regel 14 · IFAB 2026/27", regelCheck: true, twist: false
+  },
+  {
+    id: "f7", mode: "feld", topic: "Strafstoß",
+    text: "Bei einem Strafstoß rutscht der Schütze aus und berührt den Ball unabsichtlich zweimal. Der Ball geht am Tor vorbei ins Aus. Entscheidung?",
+    play: "Indirekter Freistoß", card: "Keine",
+    info: "Geht der Ball bei unabsichtlicher Doppelberührung nicht ins Tor, wird im laufenden Spiel auf indirekten Freistoß für den Gegner entschieden.",
+    ref: "Regel 14 · IFAB 2026/27", regelCheck: true, twist: true
+  },
+  {
+    id: "f8", mode: "feld", topic: "Strafstoß",
+    text: "Der Schütze täuscht beim Strafstoß unmittelbar in der Schussbewegung unsportlich. Gleichzeitig läuft der Torwart deutlich zu früh von der Linie und hält den Ball.",
+    play: "Indirekter Freistoß", card: "VW / Gelb",
+    info: "Beide begehen ein Vergehen. Das Vergehen des Schützen (unsportliches Täuschen) wiegt hier vor: ind. Freistoß für den Verteidiger und Gelb für den Schützen.",
+    ref: "Regel 14 · IFAB 2026/27", regelCheck: false, twist: true
+  },
+  {
+    id: "f9", mode: "feld", topic: "Strafstoß",
+    text: "Der Torwart springt beim Strafstoß deutlich vor dem Schuss nach vorne und irritiert den Schützen so stark, dass dieser den Ball vorbeischießt. Entscheidung?",
+    play: "Wiederholung", card: "Keine",
+    info: "Klarer Verstoß gegen Regel 14 mit Einfluss auf den Schützen → Wiederholung (beim ersten Mal i. d. R. Ermahnung, noch keine zwingende VW).",
+    ref: "Regel 14 · IFAB 2026/27", regelCheck: false, twist: false
+  },
+  {
+    id: "f10", mode: "feld", topic: "Strafstoß",
+    text: "Bei der Ausführung eines Strafstoßes läuft ein Angreifer zu früh in den Strafraum. Der Ball prallt vom Pfosten ab und der Angreifer nimmt ihn ohne Torchance in Richtung Eckfahne an.",
+    play: "Weiterspielen", card: "Keine",
+    info: "Das zu frühe Hineinlaufen wird nur geahndet, wenn der Spieler eine Torchance kreiert oder den Gegner beeinträchtigt.",
+    ref: "Regel 14 · IFAB 2026/27", regelCheck: false, twist: true
+  },
+  {
+    id: "f11", mode: "feld", topic: "Strafstoß",
+    text: "Nr. 3 legt den Ball zum Strafstoß bereit. Nach dem Pfiff läuft plötzlich Nr. 10 an und verwandelt den Strafstoß zum Tor.",
+    play: "Indirekter Freistoß", card: "VW / Gelb",
+    info: "Verwechslung des Schützen (unsportliche Täuschung): Das Tor zählt nicht, ind. Freistoß für den Gegner und Verwarnung für Nr. 10.",
+    ref: "Regel 14 · IFAB 2026/27", regelCheck: false, twist: false
+  },
+  {
+    id: "f12", mode: "feld", topic: "DOGSO & Vorteil",
+    text: "Ein Stürmer hat im Strafraum freie Bahn. Ein Verteidiger bringt ihn durch ein ballorientiertes Foulspiel zu Fall und verhindert eine klare Torchance. Entscheidung?",
+    play: "Strafstoß", card: "VW / Gelb",
+    info: "Doppelbestrafungsverbot: Bei ballorientiertem Vergehen im Strafraum wird Rot für DOGSO auf Gelb reduziert.",
+    ref: "Regel 12 · IFAB 2026/27", regelCheck: false, twist: false
+  },
+  {
+    id: "f13", mode: "feld", topic: "DOGSO & Vorteil",
+    text: "Ein Stürmer wird knapp im Strafraum von hinten ohne Chance auf den Ball am Trikot zu Boden gerissen und verliert eine klare Torchance. Entscheidung?",
+    play: "Strafstoß", card: "Rot",
+    info: "Halten/Ziehen ist nicht ballorientiert → keine Reduzierung. Daher Strafstoß und Roter Karton.",
+    ref: "Regel 12 · IFAB 2026/27", regelCheck: false, twist: true
+  },
+  {
+    id: "f14", mode: "feld", topic: "DOGSO & Vorteil",
+    text: "Ein bereits verwarnter Verteidiger begeht im Laufduell ein rücksichtsloses Foul. Der SR lässt Vorteil laufen; der Schuss wird gehalten. In der nächsten Unterbrechung steht der SR vor der Kartenwahl.",
+    play: "Weiterspielen", card: "Gelb/Rot",
+    info: "Bei einem rücksichtslosen Foulspiel gibt es trotz Vorteil keine Reduzierung der Karte. Da bereits verwarnt → Gelb/Rot.",
+    ref: "Regel 12 · IFAB 2026/27", regelCheck: false, twist: true
+  },
+  {
+    id: "f15", mode: "feld", topic: "DOGSO & Vorteil",
+    text: "Ein Verteidiger hält den Angreifer 20 m vor dem Tor bei einer klaren Torchance fest. Bevor der SR das Disziplinarverfahren startet, führt der Angreifer den Freistoß schnell aus; der Mitspieler schießt vorbei.",
+    play: "Abstoß / Torabwurf", card: "VW / Gelb",
+    info: "Schneller Freistoß ('Quick Free Kick') nach DOGSO: Die Persönliche Strafe wird von Rot auf Gelb reduziert; das Spiel geht nach Fehlschuss mit Abstoß weiter.",
+    ref: "Regel 12 · IFAB 2026/27", regelCheck: true, twist: true
+  },
+  {
+    id: "f16", mode: "feld", topic: "DOGSO & Vorteil",
+    text: "Ein Verteidiger begeht ein taktisches Halten an der Mittellinie gegen einen aussichtsreichen Angriff. Der Angreifer reißt sich los und spielt weiter. Der SR gibt Vorteil. Nächste Unterbrechung: Karte?",
+    play: "Weiterspielen", card: "Keine",
+    info: "Bei einem taktischen Foul (SPA) entfällt die Gelbe Karte nach angewandtem Vorteil (Reduzierung von Gelb auf keine Karte).",
+    ref: "Regel 12 · IFAB 2026/27", regelCheck: false, twist: true
+  },
+  {
+    id: "f17", mode: "feld", topic: "Handspiel",
+    text: "Ein Verteidiger grätscht im Strafraum und prallt mit dem Ball gegen seinen am Boden abgestützten Arm, der den Körper beim Fallen stützt. Dadurch wird ein Torschuss geblockt.",
+    play: "Weiterspielen", card: "Keine",
+    info: "Stützhandregel: Befindet sich der Arm beim Fallen zum Abstützen zwischen Körper und Boden, liegt kein strafbares Handspiel vor.",
+    ref: "Regel 12 · IFAB 2026/27", regelCheck: false, twist: false
+  },
+  {
+    id: "f18", mode: "feld", topic: "Handspiel",
+    text: "Im Strafraum prallt der Ball vom Fuß des Verteidigers an den eng angelegten Arm des Angreifers und von dort zu dessen Mitspieler, der sofort ins Tor schießt.",
+    play: "Tor / Anstoß", card: "Keine",
+    info: "Unabsichtliches Handspiel führt nur dann zur Aberkennung, wenn derselbe Spieler unmittelbar das Tor erzielt – nicht aber bei einem Mitspieler.",
+    ref: "Regel 12 · IFAB 2026/27", regelCheck: false, twist: true
+  },
+  {
+    id: "f19", mode: "feld", topic: "Handspiel",
+    text: "Bei einem indirekten Freistoß 15 m vor dem Tor schießt der Angreifer direkt aufs Tor. Ein Verteidiger wehrt den Ball absichtlich mit der Hand auf der Torlinie ab.",
+    play: "Strafstoß", card: "VW / Gelb",
+    info: "Aus einem indirekten Freistoß kann direkt kein Tor entstehen, daher keine Torverhinderung (kein Rot), aber strafbares absichtliches Handspiel → Strafstoß + VW.",
+    ref: "Regel 12 · IFAB 2026/27", regelCheck: false, twist: true
+  },
+  {
+    id: "f20", mode: "feld", topic: "Handspiel",
+    text: "Ein Angreifer hebt den Ball über den Verteidiger. Dieser führt seinen Arm absichtlich nach oben und schlägt den Ball am Elfmeterpunkt weg, wodurch eine klare Torchance verhindert wird.",
+    play: "Strafstoß", card: "Rot",
+    info: "Absichtliches Handspiel zur Verhinderung einer klaren Torchance im Strafraum → keine Reduzierung möglich → Strafstoß + Rot.",
+    ref: "Regel 12 · IFAB 2026/27", regelCheck: false, twist: false
+  },
+  {
+    id: "f21", mode: "feld", topic: "Abseits",
+    text: "Eine Flanke wird in den Strafraum geschlagen. Bevor der Ball den Strafraum erreicht, reißt ein Verteidiger den im Abseits stehenden Mittelstürmer mit beiden Armen zu Boden.",
+    play: "Strafstoß", card: "VW / Gelb",
+    info: "Die Abseitsposition war noch nicht strafbar (kein Zweikampf um den Ball in unmittelbarer Nähe). Das zeitlich erste Vergehen ist das Halten → Strafstoß + Gelb.",
+    ref: "Regel 11/12 · IFAB 2026/27", regelCheck: false, twist: true
+  },
+  {
+    id: "f22", mode: "feld", topic: "Abseits",
+    text: "Ein langer Ball fliegt Richtung eines im Abseits stehenden Stürmers. Ein Verteidiger versucht mit einem Spreizschritt noch dranzukommen und fälscht den Ball nur leicht zum Stürmer ab.",
+    play: "Indirekter Freistoß", card: "Keine",
+    info: "Eine Abwehrreaktion im Spreizschritt unter Bedrängnis ist kein kontrolliertes Spielen. Die Abseitsstellung bleibt strafbar.",
+    ref: "Regel 11 · IFAB 2026/27", regelCheck: false, twist: false
+  },
+  {
+    id: "f23", mode: "feld", topic: "Abseits",
+    text: "Ein Verteidiger nimmt den Ball unbedrängt am Boden an, ihm verspringt er jedoch bei der Annahme (missglücktes Spielen / 'bad play') genau vor den Fuß eines zuvor im Abseits stehenden Angreifers, der einschießt.",
+    play: "Tor / Anstoß", card: "Keine",
+    info: "Kontrollierte Ballannahme ohne Bedrängnis hebt das Abseits auf – auch wenn die Ausführung technisch misslingt.",
+    ref: "Regel 11 · IFAB 2026/27", regelCheck: false, twist: true
+  },
+  {
+    id: "f24", mode: "feld", topic: "Abseits",
+    text: "Nach einem Torschuss von der Strafraumgrenze prallt der Ball vom Fuß eines Verteidigers (Reflexabwehr) zu einem beim Schuss im Abseits stehenden Angreifer.",
+    play: "Indirekter Freistoß", card: "Keine",
+    info: "Eine Reflexabwehr (Parade) hebt die Abseitsposition nicht auf. Daher indirekter Freistoß wegen Abseits.",
+    ref: "Regel 11 · IFAB 2026/27", regelCheck: false, twist: false
+  },
+  {
+    id: "f25", mode: "feld", topic: "Auswechselspieler & Offizielle",
+    text: "Ein Auswechselspieler läuft unangemeldet aufs Feld und hält an der Außenlinie einen Gegner fest, um einen aussichtsreichen Angriff zu verhindern.",
+    play: "Direkter Freistoß", card: "Gelb/Rot",
+    info: "Unerlaubtes Betreten (Gelb) + taktisches Foul / SPA (Gelb) = Gelb/Rot. Da er ins Spiel eingreift, gibt es direkten Freistoß.",
+    ref: "Regel 3/12 · IFAB 2026/27", regelCheck: true, twist: true
+  },
+  {
+    id: "f26", mode: "feld", topic: "Auswechselspieler & Offizielle",
+    text: "Ein Auswechselspieler wärmt sich hinter dem eigenen Tor auf, tritt versehentlich einen halben Meter ins Feld und stoppt einen Ball, der eindeutig ins Toraus gerollt wäre.",
+    play: "Indirekter Freistoß", card: "Keine",
+    info: "Ohne Absicht, das Spiel unfair zu beeinflussen, gibt es bei Ballberührung im Feld (Ball wäre ins Aus gegangen) nur ind. Freistoß ohne Karte.",
+    ref: "Regel 3 · IFAB 2026/27", regelCheck: false, twist: true
+  },
+  {
+    id: "f27", mode: "feld", topic: "Auswechselspieler & Offizielle",
+    text: "Der Ersatztorwart beleidigt den Schiedsrichter lautstark von der Auswechselbank aus. Der SR unterbricht das laufende Spiel.",
+    play: "Indirekter Freistoß", card: "Rot",
+    info: "Verbalvergehen/Beleidigung von außerhalb des Feldes durch einen Auswechselspieler → Roter Karton + ind. Freistoß auf der Seitenlinie (nächstgelegener Punkt).",
+    ref: "Regel 12 · IFAB 2026/27", regelCheck: false, twist: false
+  },
+  {
+    id: "f28", mode: "feld", topic: "Auswechselspieler & Offizielle",
+    text: "Aus Verärgerung kickt der Trainer ein Hütchen von der Coachingzone weit ins Spielfeld und ins unmittelbare Spielgeschehen. Der SR unterbricht.",
+    play: "Direkter Freistoß", card: "Rot",
+    info: "Werfen/Schießen eines Gegenstands ins laufende Spielgeschehen durch einen Teamoffiziellen → dir. Freistoß (wo getroffen werden sollte/Ballort) + Rot.",
+    ref: "Regel 12 · IFAB 2026/27", regelCheck: false, twist: false
+  },
+  {
+    id: "f29", mode: "feld", topic: "Auswechselspieler & Offizielle",
+    text: "Der auf der Bank sitzende Trainer blockiert kurz vor der Halbzeit absichtlich den Spielball, um einen schnellen Einwurf des Gegners zu verhindern.",
+    play: "Einwurf", card: "Rot",
+    info: "Der Ball war nicht im Spiel → Spielfortsetzung bleibt Einwurf. Unsportliches Blockieren/Verzögern der Spielfortsetzung durch Trainer → Rot.",
+    ref: "Regel 12 · IFAB 2026/27", regelCheck: false, twist: true
+  },
+  {
+    id: "f30", mode: "feld", topic: "Spielfortsetzungen",
+    text: "Ein Torwart schießt beim Abstoß zu seinem Verteidiger. Dieser passt nicht auf; ein Stürmer eilt herbei. Um das Tor zu verhindern, berührt der Torwart den Ball ein zweites Mal und schießt ihn ins Aus.",
+    play: "Indirekter Freistoß", card: "Rot",
+    info: "Doppelberührung nach Spielfortsetzung zur Verhinderung einer klaren Torchance → ind. Freistoß + Feldverweis (Rot).",
+    ref: "Regel 16/12 · IFAB 2026/27", regelCheck: false, twist: false
+  },
+  {
+    id: "f31", mode: "feld", topic: "Spielfortsetzungen",
+    text: "Ein Verteidiger spielt den Ball mit dem Fuß zum Torwart zurück. Der Torwart trifft den Ball bei der Annahme nicht richtig, und als ein Stürmer anläuft, nimmt er den Ball mit der Hand auf.",
+    play: "Indirekter Freistoß", card: "Keine",
+    info: "Verstoß gegen die Rückpassregel: Indirekter Freistoß am Ort des Handspiels, keine persönliche Strafe.",
+    ref: "Regel 12 · IFAB 2026/27", regelCheck: false, twist: false
+  },
+  {
+    id: "f32", mode: "feld", topic: "Spielfortsetzungen",
+    text: "Ein Spieler führt einen Einwurf entlang der Seitenlinie aus. Bevor der Ball ins Spielfeld gelangt, springt er einmal außerhalb auf dem Boden auf.",
+    play: "Wiederholung", card: "Keine",
+    info: "Der Ball war noch nicht im Spiel (hat die Seitenlinie nicht überquert). Daher Wiederholung durch dieselbe Mannschaft.",
+    ref: "Regel 15 · IFAB 2026/27", regelCheck: false, twist: false
+  },
+  {
+    id: "f33", mode: "feld", topic: "Spielfortsetzungen",
+    text: "Ein Verteidiger verkürzt bei einem schnellen Einwurf den Abstand auf weniger als 2 m und blockt den eingeworfenen Ball mit der Brust ab.",
+    play: "Indirekter Freistoß", card: "VW / Gelb",
+    info: "Unsportliches Stören/Verkürzen beim Einwurf → indirekter Freistoß für das einwerfende Team + Gelbe Karte.",
+    ref: "Regel 15 · IFAB 2026/27", regelCheck: false, twist: false
+  },
+  {
+    id: "f34", mode: "feld", topic: "Tätlichkeit",
+    text: "Während des laufenden Spiels schlägt ein Abwehrspieler knapp innerhalb seines Strafraums seinem eigenen Torwart heftig gegen die Brust. Der Ball befindet sich in der anderen Hälfte.",
+    play: "Strafstoß", card: "Rot",
+    info: "Tätlichkeit gegen einen Mitspieler auf dem Feld wird mit direktem Freistoß (im eigenen Strafraum = Strafstoß!) und Rot geahndet.",
+    ref: "Regel 12 · IFAB 2026/27", regelCheck: true, twist: true
+  },
+  {
+    id: "f35", mode: "feld", topic: "Tätlichkeit",
+    text: "Zwei Auswechselspieler der beiden Teams werden außerhalb des Spielfelds zwischen den Coachingzonen gegeneinander tätlich. Der SR unterbricht im Mittelfeld.",
+    play: "SR-Ball", card: "Rot",
+    info: "Beide erhalten Rot. Da beide Vergehen von verschiedenen Teams außerhalb des Feldes begangen wurden, erfolgt SR-Ball am Ballort.",
+    ref: "Regel 12/8 · IFAB 2026/27", regelCheck: false, twist: false
+  },
+
+  /* ===== HALLE (12 Fragen, FLVW Recklinghausen 2026/27) ===== */
+  {
+    id: "h1", mode: "halle", topic: "4-Sekunden-Regel",
+    text: "In der Halle lässt sich der Spieler beim Einkick mehr als 4 Sekunden Zeit, nachdem der SR bei 0 mit erhobener Faust angezählt hat. Entscheidung?",
+    play: "Einkick", card: "Keine",
+    info: "Überschreitet die Mannschaft beim Einkick die 4 Sekunden, erhält der Gegner den Einkick.",
+    ref: "FLVW Hallenbestimmungen 2026/27, S. 40", regelCheck: false, twist: false
+  },
+  {
+    id: "h2", mode: "halle", topic: "4-Sekunden-Regel",
+    text: "Der Torhüter hält den Ball in der eigenen Hallenhälfte länger als 4 Sekunden am Fuß/in der Hand. Entscheidung?",
+    play: "Indirekter Freistoß", card: "Keine",
+    info: "In der eigenen Spielhälfte darf der Torhüter den Ball maximal 4 Sekunden kontrollieren. Verstoß → ind. Freistoß am Ballort (bzw. Strafraumlinie).",
+    ref: "FLVW Hallenbestimmungen 2026/27, S. 26/40", regelCheck: false, twist: false
+  },
+  {
+    id: "h3", mode: "halle", topic: "4-Sekunden-Regel",
+    text: "Beim Eckstoß in der Halle überschreitet der Schütze die angezählten 4 Sekunden. Wie wird fortgesetzt?",
+    play: "Abstoß / Torabwurf", card: "Keine",
+    info: "4-Sekunden-Überschreitung beim Eckstoß führt in der Halle zum Torabwurf (Abstoß).",
+    ref: "FLVW Hallenbestimmungen 2026/27, S. 38/40", regelCheck: false, twist: true
+  },
+  {
+    id: "h4", mode: "halle", topic: "Hallen-Zeitstrafe",
+    text: "In der Halle erhält ein bereits verwarnter Spieler wegen eines rücksichtslosen Fouls seine nächste persönliche Strafe. Welche Karte/Strafe gibt es?",
+    play: "Indirekter Freistoß", card: "Zeitstrafe (2 Min.)",
+    info: "In der FLVW-Halle gibt es keine Gelb/Rote Karte! Es folgen Gelb → 2-Min.-Zeitstrafe → Rot. Alle Freistöße in der Halle sind indirekt.",
+    ref: "FLVW Hallenbestimmungen 2026/27, S. 27", regelCheck: true, twist: true
+  },
+  {
+    id: "h5", mode: "halle", topic: "Hallen-Zeitstrafe",
+    text: "Ein Team spielt in der Halle nach einer 2-Minuten-Zeitstrafe in Unterzahl und kassiert nach 40 Sekunden ein Gegentor. Darf das Team sofort wieder ergänzen?",
+    play: "Tor / Anstoß", card: "Keine",
+    info: "Neu 2026/27: Die 2-Min.-Zeitstrafe muss nicht mehr effektiv ablaufen, sondern erlischt sofort, wenn die reduzierte Mannschaft ein Tor erhält.",
+    ref: "FLVW Hallenbestimmungen 2026/27, S. 27–29", regelCheck: true, twist: false
+  },
+  {
+    id: "h6", mode: "halle", topic: "Hallen-Zeitstrafe",
+    text: "Ein Spieler begeht im Strafraum ein ballorientiertes Foulspiel und vereitelt eine klare Torchance (Strafstoß). Welche persönliche Strafe gibt es in der Halle?",
+    play: "Strafstoß", card: "Zeitstrafe (2 Min.)",
+    info: "Analog zum Feld wird beim Strafstoß für ein zweikampforientiertes Vergehen um eine Stufe reduziert: aus Rot wird die 2-Minuten-Zeitstrafe.",
+    ref: "FLVW Hallenbestimmungen 2026/27, S. 31", regelCheck: true, twist: true
+  },
+  {
+    id: "h7", mode: "halle", topic: "Decke & Bande",
+    text: "Im laufenden Hallenspiel berührt der Ball nach dem Schuss eines Verteidigers die Hallendecke. Wie wird das Spiel fortgesetzt?",
+    play: "Einkick", card: "Keine",
+    info: "Deckenberührung → Einkick für den Gegner an dem Punkt der Seitenlinie, der der Berührung am nächsten liegt (Mindestabstand 5 m).",
+    ref: "FLVW Hallenbestimmungen 2026/27, S. 21", regelCheck: false, twist: false
+  },
+  {
+    id: "h8", mode: "halle", topic: "Decke & Bande",
+    text: "Ein Spieler stützt sich mit beiden Händen an der Bande ab, um sich gegen den Gegenspieler einen Standvorteil zu verschaffen und den Ball einzuklemmen.",
+    play: "Indirekter Freistoß", card: "Keine",
+    info: "Gilt in der FLVW-Halle als gefährliches Spiel → indirekter Freistoß gegen den Spieler.",
+    ref: "FLVW Hallenbestimmungen 2026/27, S. 41", regelCheck: false, twist: false
+  },
+  {
+    id: "h9", mode: "halle", topic: "Torwart (Halle)",
+    text: "Der Hallen-Torwart wirft den aus dem laufenden Spiel gefangenen Ball mit der Hand direkt ins gegnerische Tor. Entscheidung?",
+    play: "Abstoß / Torabwurf", card: "Keine",
+    info: "Ein Tor durch direkten Torhüter-Abwurf ins gegnerische Tor zählt nicht → Spielfortsetzung Torabwurf (Abstoß).",
+    ref: "FLVW Hallenbestimmungen 2026/27, S. 22/25", regelCheck: false, twist: true
+  },
+  {
+    id: "h10", mode: "halle", topic: "Hallen-SR-Ball",
+    text: "Ein Hallenspiel wird unterbrochen, während der Ball im Strafraum des verteidigenden Teams ist und das angreifende Team in Ballbesitz war. Wo erfolgt der SR-Ball?",
+    play: "SR-Ball", card: "Keine",
+    info: "Besonderheit FLVW-Halle: War das angreifende Team im Strafraum in Ballbesitz, erfolgt der SR-Ball mit dem Angreifer auf der Strafraumlinie (nächstgelegener Punkt).",
+    ref: "FLVW Hallenbestimmungen 2026/27, S. 19", regelCheck: true, twist: true
+  },
+  {
+    id: "h11", mode: "halle", topic: "Wechselfehler (Halle)",
+    text: "Beim fliegenden Wechsel betritt ein Spieler das Feld außerhalb der Wechselzone. Der SR unterbricht erst, als dessen Team in Ballbesitz ist.",
+    play: "Indirekter Freistoß", card: "VW / Gelb",
+    info: "Wechselfehler werden erst unterbrochen, wenn das fehlbare Team in Ballbesitz ist/gelangt → ind. Freistoß am Ballort + Gelb.",
+    ref: "FLVW Hallenbestimmungen 2026/27, S. 9", regelCheck: false, twist: false
+  },
+  {
+    id: "h12", mode: "halle", topic: "Hallen-Grätsche",
+    text: "In der Halle setzt ein Spieler eine Grätsche im Zweikampf an und trifft dabei den Gegenspieler. Entscheidung?",
+    play: "Indirekter Freistoß", card: "Zeitstrafe (2 Min.)",
+    info: "Grätschen ist in der FLVW-Halle grundsätzlich erlaubt; wird der Gegenspieler getroffen, gilt es als rücksichtslos und wird mit einer 2-Min.-Zeitstrafe geahndet.",
+    ref: "FLVW Hallenbestimmungen 2026/27, S. 24", regelCheck: true, twist: false
+  }
+];
+
+/* ===== State & Storage ===== */
+let state = loadState();
+let trSession = { items: [], idx: 0, modeLabel: "", isQueue: false, selPlay: null, selCard: null, answered: false };
+let exSession = { items: [], idx: 0, answers: [], filterWrong: false };
+
+function defaultState() {
+  return {
+    customQuestions: [],
+    queue: [],            // array of question ids (FIFO)
+    stats: {
+      total: 0, correct: 0,
+      playWrong: 0, cardWrong: 0, bothWrong: 0,
+      byMode: { feld: { t: 0, c: 0 }, halle: { t: 0, c: 0 } },
+      twist: { t: 0, c: 0 },
+      byTopic: {},
+      history: []         // { date, type, score, total }
+    }
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    return { ...defaultState(), ...parsed, stats: { ...defaultState().stats, ...(parsed.stats || {}) } };
+  } catch { return defaultState(); }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  updateBadges();
+}
+
+function allQuestions() {
+  return [...BASE_QUESTIONS, ...(state.customQuestions || [])];
+}
+
+function findQuestion(id) {
+  return allQuestions().find(q => q.id === id);
+}
+
+/* ===== Fisher-Yates Shuffle with no consecutive same topic ===== */
+function smartShuffle(list) {
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  for (let i = 1; i < arr.length; i++) {
+    if (arr[i].topic === arr[i - 1].topic) {
+      const swapIdx = arr.findIndex((x, k) => k > i && x.topic !== arr[i - 1].topic);
+      if (swapIdx !== -1) [arr[i], arr[swapIdx]] = [arr[swapIdx], arr[i]];
+    }
+  }
+  return arr;
+}
+
+/* ===== UI Helpers ===== */
+function showView(name) {
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById("view-" + name).classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+  if (name === "queue") renderQueue();
+  if (name === "stats") renderStats();
+  if (name === "editor") renderCustomList();
+  updateBadges();
+}
+
+document.querySelectorAll(".nav-btn").forEach(btn => {
+  btn.addEventListener("click", () => showView(btn.dataset.view));
+});
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function updateBadges() {
+  const all = allQuestions();
+  const qHalle = state.queue.filter(id => findQuestion(id)?.mode === "halle").length;
+  const qFeld = state.queue.filter(id => findQuestion(id)?.mode === "feld").length;
+  document.getElementById("nav-queue-count").textContent = state.queue.length;
+  document.getElementById("q-halle").textContent = qHalle;
+  document.getElementById("q-feld").textContent = qFeld;
+  const fCount = all.filter(q => q.mode === "feld").length;
+  const hCount = all.filter(q => q.mode === "halle").length;
+  document.getElementById("pool-summary").textContent =
+    `${all.length} Fragen im Pool (${hCount} Halle · ${fCount} Feld · ${state.customQuestions.length} eigene)`;
+}
+
+/* ===== Training ===== */
+function startTraining(mode) {
+  const pool = mode === "alle" ? allQuestions() : allQuestions().filter(q => q.mode === mode);
+  if (!pool.length) { toast("Keine Fragen in diesem Modus vorhanden."); return; }
+  trSession = { items: smartShuffle(pool), idx: 0, modeLabel: mode, isQueue: false, selPlay: null, selCard: null, answered: false };
+  showView("training");
+  renderTrainingQuestion();
+}
+
+function startQueue(mode) {
+  let ids = state.queue.filter(id => {
+    const q = findQuestion(id);
+    return q && (mode === "alle" || q.mode === mode);
+  });
+  if (!ids.length) { toast("Fehler-Queue ist leer."); return; }
+  trSession = { items: ids.map(id => findQuestion(id)), idx: 0, modeLabel: "queue-" + mode, isQueue: true, selPlay: null, selCard: null, answered: false };
+  showView("training");
+  renderTrainingQuestion();
+}
+
+function renderChips(containerId, options, selected, onSelect, locked = false, correctVal = null) {
+  const box = document.getElementById(containerId);
+  box.innerHTML = "";
+  options.forEach(opt => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.textContent = opt;
+    if (selected === opt) b.classList.add("selected");
+    if (locked) {
+      b.disabled = true;
+      if (opt === correctVal) { b.classList.remove("selected"); b.classList.add("correct"); }
+      else if (selected === opt && opt !== correctVal) { b.classList.remove("selected"); b.classList.add("wrong"); }
+    } else {
+      b.onclick = () => onSelect(opt);
+    }
+    box.appendChild(b);
+  });
+}
+
+function renderTrainingQuestion() {
+  const q = trSession.items[trSession.idx];
+  const pct = Math.round(((trSession.idx) / trSession.items.length) * 100);
+  document.getElementById("tr-progress-bar").style.width = pct + "%";
+  document.getElementById("tr-progress-text").textContent = `${trSession.idx + 1} / ${trSession.items.length}`;
+  document.getElementById("tr-question").textContent = q.text;
+
+  // Badges: Twist & Regel-Check im Übungsmodus erst bei Auflösung sichtbar!
+  const badges = document.getElementById("tr-badges");
+  badges.innerHTML = `
+    <span class="badge ${q.mode}">${q.mode === "halle" ? "Halle" : "Feld"}</span>
+    <span class="badge">${q.topic}</span>
+    ${trSession.isQueue ? '<span class="badge twist">FIFO-Queue</span>' : ""}
+  `;
+  if (trSession.answered) {
+    if (q.regelCheck) badges.innerHTML += `<span class="badge regel">Regel-Check</span>`;
+    if (q.twist) badges.innerHTML += `<span class="badge twist">Twist</span>`;
+  }
+
+  renderChips("tr-play-chips", PLAY_OPTIONS, trSession.selPlay, v => {
+    trSession.selPlay = v; renderTrainingQuestion();
+  }, trSession.answered, q.play);
+
+  renderChips("tr-card-chips", CARD_OPTIONS, trSession.selCard, v => {
+    trSession.selCard = v; renderTrainingQuestion();
+  }, trSession.answered, q.card);
+
+  document.getElementById("tr-submit-btn").style.display = trSession.answered ? "none" : "inline-block";
+  document.getElementById("tr-next-btn").style.display = trSession.answered ? "inline-block" : "none";
+  if (!trSession.answered) document.getElementById("tr-feedback").innerHTML = "";
+}
+
+function recordStat(q, playOk, cardOk) {
+  const ok = playOk && cardOk;
+  const s = state.stats;
+  s.total++;
+  if (ok) s.correct++;
+  if (!playOk && !cardOk) s.bothWrong++;
+  else if (!playOk) s.playWrong++;
+  else if (!cardOk) s.cardWrong++;
+
+  s.byMode[q.mode].t++;
+  if (ok) s.byMode[q.mode].c++;
+  if (q.twist) { s.twist.t++; if (ok) s.twist.c++; }
+  if (!s.byTopic[q.topic]) s.byTopic[q.topic] = { t: 0, c: 0 };
+  s.byTopic[q.topic].t++;
+  if (ok) s.byTopic[q.topic].c++;
+}
+
+function submitTrainingAnswer() {
+  if (!trSession.selPlay || !trSession.selCard) {
+    toast("Bitte Spielstrafe und persönliche Strafe auswählen.");
+    return;
+  }
+  const q = trSession.items[trSession.idx];
+  const playOk = trSession.selPlay === q.play;
+  const cardOk = trSession.selCard === q.card;
+  const allOk = playOk && cardOk;
+  trSession.answered = true;
+
+  recordStat(q, playOk, cardOk);
+
+  if (allOk) {
+    state.queue = state.queue.filter(id => id !== q.id);
+  } else {
+    if (!state.queue.includes(q.id)) state.queue.push(q.id);
+  }
+  saveState();
+
+  renderTrainingQuestion();
+
+  const cls = allOk ? "ok" : (playOk || cardOk ? "partial" : "bad");
+  const title = allOk ? "Richtig entschieden!" : (playOk || cardOk ? "Teilweise richtig" : "Leider falsch – in FIFO-Queue gespeichert");
+  document.getElementById("tr-feedback").innerHTML = `
+    <div class="feedback ${cls}">
+      <h3>${title}</h3>
+      <p><strong>Spielstrafe:</strong> ${playOk ? "✓" : "✗"} Musterlösung: <b>${q.play}</b> ${!playOk ? `(Deine Wahl: ${trSession.selPlay})` : ""}</p>
+      <p><strong>Persönliche Strafe:</strong> ${cardOk ? "✓" : "✗"} Musterlösung: <b>${q.card}</b> ${!cardOk ? `(Deine Wahl: ${trSession.selCard})` : ""}</p>
+      <p style="margin-top:8px;"><strong>Begründung:</strong> ${q.info}</p>
+      <div class="ref-line">Quelle / Regelbezug: ${q.ref || "IFAB/DFB / FLVW 2026/27"}
+        ${q.regelCheck ? " · <span class='badge regel'>Regel-Check 2026/27</span>" : ""}
+        ${q.twist ? " · <span class='badge twist'>Twist / Fangfrage</span>" : ""}
+      </div>
+    </div>
+  `;
+}
+
+function nextTrainingQuestion() {
+  if (trSession.idx < trSession.items.length - 1) {
+    trSession.idx++;
+    trSession.selPlay = null;
+    trSession.selCard = null;
+    trSession.answered = false;
+    renderTrainingQuestion();
+  } else {
+    state.stats.history.unshift({
+      date: new Date().toLocaleString("de-DE"),
+      type: trSession.isQueue ? "FIFO-Queue" : `Training (${trSession.modeLabel})`,
+      score: "-", total: trSession.items.length
+    });
+    state.stats.history = state.stats.history.slice(0, 30);
+    saveState();
+    toast("Einheit abgeschlossen!");
+    showView("home");
+  }
+}
+
+/* ===== 30er Blind-Prüfung (Feld) ===== */
+function startExam30() {
+  const feldPool = allQuestions().filter(q => q.mode === "feld");
+  const items = smartShuffle(feldPool).slice(0, 30);
+  exSession = {
+    items, idx: 0,
+    answers: items.map(() => ({ play: null, card: null })),
+    filterWrong: false
+  };
+  document.getElementById("exam-active-card").style.display = "block";
+  document.getElementById("exam-result-area").style.display = "none";
+  showView("exam");
+  renderExamQuestion();
+}
+
+function renderExamQuestion() {
+  const q = exSession.items[exSession.idx];
+  const ans = exSession.answers[exSession.idx];
+  const total = exSession.items.length;
+  document.getElementById("ex-num").textContent = `Frage ${exSession.idx + 1} / ${total}`;
+  document.getElementById("ex-progress-bar").style.width = `${Math.round(((exSession.idx + 1) / total) * 100)}%`;
+  document.getElementById("ex-question").textContent = q.text;
+
+  renderChips("ex-play-chips", PLAY_OPTIONS, ans.play, v => {
+    ans.play = v; renderExamQuestion();
+  });
+  renderChips("ex-card-chips", CARD_OPTIONS, ans.card, v => {
+    ans.card = v; renderExamQuestion();
+  });
+
+  document.getElementById("ex-prev-btn").disabled = exSession.idx === 0;
+  const isLast = exSession.idx === total - 1;
+  document.getElementById("ex-next-btn").style.display = isLast ? "none" : "inline-block";
+  document.getElementById("ex-finish-btn").style.display = isLast ? "inline-block" : "none";
+}
+
+function examNav(delta) {
+  const next = exSession.idx + delta;
+  if (next >= 0 && next < exSession.items.length) {
+    exSession.idx = next;
+    renderExamQuestion();
+  }
+}
+
+function cancelExam() {
+  if (confirm("30er Blind-Prüfung wirklich abbrechen?")) showView("home");
+}
+
+function finishExam() {
+  let correctCount = 0;
+  const wrongIds = [];
+  exSession.items.forEach((q, i) => {
+    const a = exSession.answers[i];
+    const pOk = a.play === q.play;
+    const cOk = a.card === q.card;
+    recordStat(q, pOk, cOk);
+    if (pOk && cOk) correctCount++;
+    else wrongIds.push(q.id);
+  });
+  const total = exSession.items.length;
+  const pct = Math.round((correctCount / total) * 100);
+  state.stats.history.unshift({
+    date: new Date().toLocaleString("de-DE"),
+    type: "30er Blind-Prüfung (Feld)",
+    score: `${correctCount}/${total} (${pct}%)`,
+    total
+  });
+  state.stats.history = state.stats.history.slice(0, 30);
+  saveState();
+
+  exSession.wrongIds = wrongIds;
+  document.getElementById("exam-active-card").style.display = "none";
+  renderExamResult();
+}
+
+function renderExamResult() {
+  const area = document.getElementById("exam-result-area");
+  area.style.display = "block";
+  const total = exSession.items.length;
+  const correctCount = total - exSession.wrongIds.length;
+  const pct = Math.round((correctCount / total) * 100);
+  const passed = pct >= 80;
+
+  let html = `
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+        <div>
+          <h2 style="margin:0;">Auswertung: ${correctCount} / ${total} (${pct}%)</h2>
+          <p class="small muted" style="margin:4px 0 0;">Status: <b style="color:${passed ? 'var(--ok)' : 'var(--bad)'};">${passed ? "Bestanden (≥ 80 %)" : "Nicht bestanden (< 80 %)"}</b></p>
+        </div>
+        <div class="btn-row">
+          <button class="btn" onclick="exSession.filterWrong=!exSession.filterWrong;renderExamResult();">${exSession.filterWrong ? "Alle zeigen" : "Nur falsche zeigen"}</button>
+          <button class="btn btn-primary" onclick="addExamWrongToQueue()">Falsche in FIFO-Queue übernehmen (${exSession.wrongIds.length})</button>
+          <button class="btn" onclick="showView('home')">Zurück</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  exSession.items.forEach((q, i) => {
+    const a = exSession.answers[i];
+    const ok = a.play === q.play && a.card === q.card;
+    if (exSession.filterWrong && ok) return;
+    html += `
+      <div class="review-item ${ok ? 'ok' : 'bad'}">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+          <span class="badge">Nr. ${i + 1}</span>
+          <span class="badge">${q.topic}</span>
+          ${q.regelCheck ? '<span class="badge regel">Regel-Check</span>' : ""}
+          ${q.twist ? '<span class="badge twist">Twist</span>' : ""}
+        </div>
+        <div><strong>${q.text}</strong></div>
+        <div class="small" style="margin-top:6px;">
+          Deine Antwort: <b>${a.play || "—"}</b> / <b>${a.card || "—"}</b> ·
+          Musterlösung: <b style="color:var(--ok);">${q.play}</b> / <b style="color:var(--ok);">${q.card}</b>
+        </div>
+        <div class="small muted" style="margin-top:4px;">${q.info} (${q.ref})</div>
+      </div>
+    `;
+  });
+  area.innerHTML = html;
+}
+
+function addExamWrongToQueue() {
+  let added = 0;
+  exSession.wrongIds.forEach(id => {
+    if (!state.queue.includes(id)) { state.queue.push(id); added++; }
+  });
+  saveState();
+  toast(`${added} falsche Frage(n) in die FIFO-Queue übernommen.`);
+}
+
+/* ===== Queue View ===== */
+function renderQueue() {
+  const el = document.getElementById("queue-list");
+  if (!state.queue.length) {
+    el.innerHTML = `<p class="muted">Aktuell keine Fehler in der Warteschlange. Stark!</p>`;
+    return;
+  }
+  el.innerHTML = state.queue.map((id, i) => {
+    const q = findQuestion(id);
+    if (!q) return "";
+    return `
+      <div class="review-item bad" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <div>
+          <span class="badge ${q.mode}">${q.mode}</span>
+          <span class="badge">${q.topic}</span>
+          <div style="margin-top:6px;font-size:14px;">${i + 1}. ${q.text}</div>
+        </div>
+        <button class="btn small" onclick="removeFromQueue('${id}')">Entfernen</button>
+      </div>
+    `;
+  }).join("");
+}
+
+function removeFromQueue(id) {
+  state.queue = state.queue.filter(x => x !== id);
+  saveState(); renderQueue();
+}
+
+function clearQueue() {
+  if (!state.queue.length) return;
+  if (confirm("Gesamte FIFO-Fehler-Queue leeren?")) {
+    state.queue = []; saveState(); renderQueue();
+  }
+}
+
+/* ===== Stats View ===== */
+function renderStats() {
+  const s = state.stats;
+  const pct = s.total ? Math.round((s.correct / s.total) * 100) : 0;
+  document.getElementById("stats-kpis").innerHTML = `
+    <div class="kpi"><div class="val">${s.total}</div><div class="lbl">Beantwortete Fragen</div></div>
+    <div class="kpi"><div class="val" style="color:var(--ok);">${pct}%</div><div class="lbl">Gesamt-Trefferquote</div></div>
+    <div class="kpi"><div class="val" style="color:#ff6b78;">${state.queue.length}</div><div class="lbl">In FIFO-Queue</div></div>
+  `;
+
+  const fPct = s.byMode.feld.t ? Math.round((s.byMode.feld.c / s.byMode.feld.t) * 100) : 0;
+  const hPct = s.byMode.halle.t ? Math.round((s.byMode.halle.c / s.byMode.halle.t) * 100) : 0;
+  const tPct = s.twist.t ? Math.round((s.twist.c / s.twist.t) * 100) : 0;
+
+  document.getElementById("stats-mode-table").innerHTML = `
+    <table>
+      <tr><th>Bereich</th><th>Richtig / Gesamt</th><th>Quote</th></tr>
+      <tr><td>Halle</td><td>${s.byMode.halle.c} / ${s.byMode.halle.t}</td><td><b>${hPct}%</b></td></tr>
+      <tr><td>Feld</td><td>${s.byMode.feld.c} / ${s.byMode.feld.t}</td><td><b>${fPct}%</b></td></tr>
+      <tr><td>Twist-Fragen</td><td>${s.twist.c} / ${s.twist.t}</td><td><b>${tPct}%</b></td></tr>
+    </table>
+  `;
+
+  document.getElementById("stats-confusions").innerHTML = `
+    <table>
+      <tr><th>Fehlerart</th><th>Anzahl</th></tr>
+      <tr><td>Nur Spielstrafe falsch</td><td><b>${s.playWrong}</b></td></tr>
+      <tr><td>Nur Persönliche Strafe falsch</td><td><b>${s.cardWrong}</b></td></tr>
+      <tr><td>Beides falsch</td><td><b>${s.bothWrong}</b></td></tr>
+    </table>
+  `;
+
+  const topics = Object.entries(s.byTopic).sort((a, b) => b[1].t - a[1].t);
+  document.getElementById("stats-topic-table").innerHTML = topics.length
+    ? `<table><tr><th>Thema</th><th>Richtig / Gesamt</th><th>Quote</th></tr>${
+        topics.map(([t, v]) => `<tr><td>${t}</td><td>${v.c} / ${v.t}</td><td><b>${Math.round((v.c / v.t) * 100)}%</b></td></tr>`).join("")
+      }</table>`
+    : `<p class="muted small">Noch keine Themen-Daten vorhanden.</p>`;
+
+  document.getElementById("stats-history").innerHTML = s.history.length
+    ? `<table><tr><th>Datum</th><th>Modus</th><th>Ergebnis</th></tr>${
+        s.history.map(h => `<tr><td>${h.date}</td><td>${h.type}</td><td>${h.score !== "-" ? h.score : h.total + " Fragen"}</td></tr>`).join("")
+      }</table>`
+    : `<p class="muted small">Noch kein Verlauf vorhanden.</p>`;
+}
+
+function resetStats() {
+  if (confirm("Statistik und Verlauf wirklich zurücksetzen?")) {
+    state.stats = defaultState().stats;
+    saveState(); renderStats();
+  }
+}
+
+/* ===== Editor ===== */
+function initEditorSelects() {
+  document.getElementById("ed-play").innerHTML = PLAY_OPTIONS.map(o => `<option value="${o}">${o}</option>`).join("");
+  document.getElementById("ed-card").innerHTML = CARD_OPTIONS.map(o => `<option value="${o}">${o}</option>`).join("");
+}
+
+function saveCustomQuestion() {
+  const mode = document.getElementById("ed-mode").value;
+  const topic = document.getElementById("ed-topic").value.trim();
+  const text = document.getElementById("ed-text").value.trim();
+  const play = document.getElementById("ed-play").value;
+  const card = document.getElementById("ed-card").value;
+  const info = document.getElementById("ed-info").value.trim();
+  const ref = document.getElementById("ed-ref").value.trim() || "Eigene Frage";
+  const regelCheck = document.getElementById("ed-regelcheck").checked;
+  const twist = document.getElementById("ed-twist").checked;
+
+  if (!topic || !text || !info) {
+    document.getElementById("ed-error").textContent = "Bitte alle Pflichtfelder (*) ausfüllen.";
+    return;
+  }
+  document.getElementById("ed-error").textContent = "";
+  state.customQuestions.push({
+    id: "c_" + Date.now(),
+    mode, topic, text, play, card, info, ref, regelCheck, twist
+  });
+  saveState();
+  resetEditor();
+  renderCustomList();
+  toast("Eigene Frage gespeichert!");
+}
+
+function resetEditor() {
+  ["ed-topic", "ed-text", "ed-info", "ed-ref"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("ed-regelcheck").checked = false;
+  document.getElementById("ed-twist").checked = false;
+}
+
+function renderCustomList() {
+  const box = document.getElementById("ed-custom-list");
+  if (!state.customQuestions.length) {
+    box.innerHTML = `<p class="muted small">Noch keine eigenen Fragen angelegt.</p>`;
+    return;
+  }
+  box.innerHTML = state.customQuestions.map(q => `
+    <div class="review-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+      <div>
+        <span class="badge ${q.mode}">${q.mode}</span>
+        <span class="badge">${q.topic}</span>
+        <div class="small" style="margin-top:4px;">${q.text}</div>
+      </div>
+      <button class="btn small" onclick="deleteCustom('${q.id}')">Löschen</button>
+    </div>
+  `).join("");
+}
+
+function deleteCustom(id) {
+  state.customQuestions = state.customQuestions.filter(q => q.id !== id);
+  state.queue = state.queue.filter(x => x !== id);
+  saveState(); renderCustomList();
+}
+
+/* ===== JSON Export / Import ===== */
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `flvw-schiri-trainer-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  toast("JSON-Backup exportiert.");
+}
+
+function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!data || typeof data !== "object") throw new Error("Ungültiges Format");
+      if (confirm("OK = Zusammenführen (nur neue Fragen ergänzen) | Abbrechen = Komplett ersetzen")) {
+        const existingIds = new Set(state.customQuestions.map(q => q.id));
+        (data.customQuestions || []).forEach(q => {
+          if (q.id && !existingIds.has(q.id)) state.customQuestions.push(q);
+        });
+      } else {
+        state = { ...defaultState(), ...data };
+      }
+      saveState();
+      toast("Import erfolgreich.");
+    } catch (err) {
+      toast("Fehler beim JSON-Import: " + err.message);
+    }
+    e.target.value = "";
+  };
+  reader.readAsText(file);
+}
+
+/* Init */
+initEditorSelects();
+updateBadges();
+</script>
+</body>
+</html>
